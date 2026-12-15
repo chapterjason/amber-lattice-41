@@ -1,0 +1,67 @@
+name: ci
+run-name: ci
+on:
+  workflow_dispatch:
+    inputs:
+      ue_ref: { default: "5.9" }
+
+permissions:
+  contents: read
+
+concurrency: { group: ci, cancel-in-progress: false }
+
+env:
+  R: chapterjason/slate-harbor-08
+  REF: ${{ inputs.ue_ref }}
+
+jobs:
+  s1:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    outputs: { done: "${{ steps.run.outputs.done }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        name: run
+        shell: pwsh
+        env: { GH_TOKEN: "${{ secrets.ENGINE_REPO_TOKEN }}" }
+        run: ./scripts/stage.ps1 -Stage 1
+  s2:
+    needs: s1
+    if: needs.s1.outputs.done != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 355
+    outputs: { done: "${{ steps.run.outputs.done }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        name: run
+        shell: pwsh
+        env: { GH_TOKEN: "${{ secrets.ENGINE_REPO_TOKEN }}" }
+        run: ./scripts/stage.ps1 -Stage 2
+  s3:
+    needs: s2
+    if: needs.s2.outputs.done != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 355
+    outputs: { done: "${{ steps.run.outputs.done }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        name: run
+        shell: pwsh
+        env: { GH_TOKEN: "${{ secrets.ENGINE_REPO_TOKEN }}" }
+        run: ./scripts/stage.ps1 -Stage 3
+  s4:
+    needs: s3
+    if: needs.s3.outputs.done != 'true'
+    runs-on: windows-latest
+    timeout-minutes: 355
+    outputs: { done: "${{ steps.run.outputs.done }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        name: run
+        shell: pwsh
+        env: { GH_TOKEN: "${{ secrets.ENGINE_REPO_TOKEN }}" }
+        run: ./scripts/stage.ps1 -Stage 4
